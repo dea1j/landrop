@@ -105,7 +105,7 @@ func Execute(ctx context.Context, args []string, out, errOut io.Writer) error {
 // ExecuteWithRunner parses args and dispatches to runner.
 func ExecuteWithRunner(ctx context.Context, args []string, out, errOut io.Writer, runner Runner) error {
 	normalized := normalizeShorthandArgs(args, os.Stat)
-	cmd := NewRootCmd(out, errOut, runner)
+	cmd := NewRootCmd(out, errOut, runner) //nolint:contextcheck // Cobra propagates ctx to subcommand RunE via ExecuteContext.
 	cmd.SetArgs(normalized)
 
 	if err := cmd.ExecuteContext(ctx); err != nil {
