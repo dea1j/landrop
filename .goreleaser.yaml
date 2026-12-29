@@ -1,0 +1,77 @@
+version: 2
+
+project_name: landrop
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: landrop
+    main: ./cmd/landrop
+    binary: landrop
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/dea1j/landrop/internal/cli.Version={{.Version}}
+      - -X github.com/dea1j/landrop/internal/cli.Commit={{.ShortCommit}}
+      - -X github.com/dea1j/landrop/internal/cli.Date={{.Date}}
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+archives:
+  - id: default
+    ids:
+      - landrop
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+# Uncomment once github.com/dea1j/homebrew-tap is created and HOMEBREW_TAP_GITHUB_TOKEN is configured.
+# homebrew_casks:
+#   - name: landrop
+#     ids:
+#       - default
+#     binaries:
+#       - landrop
+#     homepage: https://github.com/dea1j/landrop
+#     description: Single-binary, zero-cloud local Wi-Fi file, folder, and text transfer tool
+#     license: MIT
+#     repository:
+#       owner: dea1j
+#       name: homebrew-tap
+#       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"

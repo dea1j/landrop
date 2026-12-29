@@ -1,0 +1,19 @@
+# Build & release outputs
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Local environment / secrets (landrop uses none, kept as safety net)
+.env
+.env.*
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
