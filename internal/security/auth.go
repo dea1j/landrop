@@ -54,7 +54,8 @@ func GeneratePIN(digits int) (string, error) {
 		return "", fmt.Errorf("%w: length %d exceeds maximum %d", ErrInvalidPIN, digits, maxPINLength)
 	}
 
-	ten := big.NewInt(10)
+	const digitsAlphabet = "0123456789"
+	ten := big.NewInt(int64(len(digitsAlphabet)))
 	var b strings.Builder
 	b.Grow(digits)
 	for range digits {
@@ -62,7 +63,7 @@ func GeneratePIN(digits int) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("generate random PIN digit: %w", err)
 		}
-		b.WriteByte(byte('0' + n.Int64()))
+		b.WriteByte(digitsAlphabet[n.Int64()])
 	}
 	return b.String(), nil
 }
