@@ -42,8 +42,25 @@ func TestGenerateTokenAndPIN(t *testing.T) {
 		}
 	}
 
-	if _, pinErr := GeneratePIN(100); !errors.Is(pinErr, ErrInvalidPIN) {
-		t.Fatalf("GeneratePIN(100) error = %v, want ErrInvalidPIN", pinErr)
+	if valErr := ValidatePINFormat(pin); valErr != nil {
+		t.Fatalf("GeneratePIN(0) output %q failed ValidatePINFormat: %v", pin, valErr)
+	}
+
+	minPin, err := GeneratePIN(minPINLength)
+	if err != nil {
+		t.Fatalf("GeneratePIN(%d) error = %v", minPINLength, err)
+	}
+	if len(minPin) != minPINLength {
+		t.Fatalf("GeneratePIN(%d) len = %d, want %d", minPINLength, len(minPin), minPINLength)
+	}
+	if valErr := ValidatePINFormat(minPin); valErr != nil {
+		t.Fatalf("GeneratePIN(%d) output %q failed ValidatePINFormat: %v", minPINLength, minPin, valErr)
+	}
+
+	for _, badLen := range []int{-1, 1, 2, 3, 33, 100} {
+		if _, pinErr := GeneratePIN(badLen); !errors.Is(pinErr, ErrInvalidPIN) {
+			t.Fatalf("GeneratePIN(%d) error = %v, want ErrInvalidPIN", badLen, pinErr)
+		}
 	}
 }
 

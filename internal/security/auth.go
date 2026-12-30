@@ -45,13 +45,13 @@ func GenerateToken() (string, error) {
 }
 
 // GeneratePIN returns a cryptographically random numeric PIN of the requested digit length.
-// If digits <= 0, DefaultPINDigits (6) is used.
+// If digits == 0, DefaultPINDigits (6) is used. Non-zero lengths outside [4, 32] return ErrInvalidPIN.
 func GeneratePIN(digits int) (string, error) {
-	if digits <= 0 {
+	if digits == 0 {
 		digits = DefaultPINDigits
 	}
-	if digits > maxPINLength {
-		return "", fmt.Errorf("%w: length %d exceeds maximum %d", ErrInvalidPIN, digits, maxPINLength)
+	if digits < minPINLength || digits > maxPINLength {
+		return "", fmt.Errorf("%w: length %d must be between %d and %d", ErrInvalidPIN, digits, minPINLength, maxPINLength)
 	}
 
 	const digitsAlphabet = "0123456789"

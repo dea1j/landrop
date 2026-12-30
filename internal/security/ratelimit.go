@@ -200,6 +200,80 @@ func NewPINLimiter(cfg PINLimiterConfig) *PINLimiter {
 	}
 }
 
+// PINAttemptResult describes the atomic outcome of PINLimiter.Attempt.
+type PINAttemptResult struct {
+	// Allowed is false when the client IP was already locked out prior to this attempt.
+	Allowed bool
+	// Verified is true when Allowed is true and verify returned true.
+	Verified bool
+	// Locked is true when the client IP is locked out (either already or due to this failed attempt).
+	Locked bool
+	// RetryAfter is the remaining lockout duration when Locked is true.
+	RetryAfter time.Duration
+}
+
+// Attempt atomically checks lockout status for key, invokes verify while holding the
+// limiter lock so concurrent requests cannot race past MaxFailures, and updates
+// failure/lockout state in one critical section.
+// Callers must pass a fast, non-blocking verify callback (such as Authenticator.VerifyPIN).
+func (pl *PINLimiter) Attempt(key string, verify func() bool) PINAttemptResult {
+	ip := NormalizeClientIP(key)
+	now := pl.now()
+
+	pl.mu.Lock()
+	defer pl.mu.Unlock()
+
+	rec, exists := pl.records[ip]
+	if exists {
+		if now.Before(rec.lockedUntil) {
+			rec.lastSeen = now
+			return PINAttemptResult{
+				Allowed:    false,
+				Verified:   false,
+				Locked:     true,
+				RetryAfter: rec.lockedUntil.Sub(now),
+			}
+		}
+		if !rec.lockedUntil.IsZero() {
+			rec.failures = 0
+			rec.lockedUntil = time.Time{}
+		}
+	}
+
+	if verify != nil && verify() {
+		delete(pl.records, ip)
+		return PINAttemptResult{
+			Allowed:  true,
+			Verified: true,
+		}
+	}
+
+	if !exists {
+		if len(pl.records) >= pl.maxEntries {
+			pl.evictLocked(now)
+		}
+		rec = &pinRecord{}
+		pl.records[ip] = rec
+	}
+
+	rec.failures++
+	rec.lastSeen = now
+	if rec.failures >= pl.maxFailures {
+		rec.lockedUntil = now.Add(pl.lockoutDuration)
+		return PINAttemptResult{
+			Allowed:    true,
+			Verified:   false,
+			Locked:     true,
+			RetryAfter: pl.lockoutDuration,
+		}
+	}
+
+	return PINAttemptResult{
+		Allowed:  true,
+		Verified: false,
+	}
+}
+
 // Check reports whether the client IP is allowed to attempt PIN verification.
 // When blocked, retryAfter indicates how long until the lockout expires.
 func (pl *PINLimiter) Check(key string) (allowed bool, retryAfter time.Duration) {
