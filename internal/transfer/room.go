@@ -117,12 +117,10 @@ func NewRoom(opts RoomOptions) (*Room, error) {
 	dir := opts.Dir
 	ephemeral := false
 	if dir == "" {
+		// os.MkdirTemp creates the directory with 0700 permissions on Unix.
 		tmpDir, err := os.MkdirTemp("", "landrop-room-*")
 		if err != nil {
 			return nil, fmt.Errorf("create ephemeral room dir: %w", err)
-		}
-		if chmodErr := os.Chmod(tmpDir, 0o700); chmodErr != nil {
-			return nil, errors.Join(fmt.Errorf("chmod ephemeral room dir: %w", chmodErr), os.RemoveAll(tmpDir))
 		}
 		dir = tmpDir
 		ephemeral = true
