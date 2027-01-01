@@ -43,7 +43,7 @@ const (
 	defaultMaxTextSize       = 1 << 20 // 1 MiB
 	maxPINBodyBytes          = 1024
 	sessionCookieName        = "landrop_session"
-	tokenHeaderName          = "X-Landrop-Token"
+	tokenHeaderName          = "X-Landrop-Token" //nolint:gosec // HTTP header name, not a credential.
 	pinHeaderName            = "X-Landrop-PIN"
 	csrfHeaderName           = "X-Landrop-CSRF"
 	filenameHeaderName       = "X-Filename"

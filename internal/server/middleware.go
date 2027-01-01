@@ -155,7 +155,7 @@ func (s *Server) authenticateRequest(r *http.Request) (authenticated bool, pinVe
 }
 
 func (s *Server) setSessionCookie(w http.ResponseWriter, val string) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // LAN HTTP transport omits Secure by design; HttpOnly and SameSite=Strict are enforced.
 		Name:     sessionCookieName,
 		Value:    val,
 		Path:     "/",
